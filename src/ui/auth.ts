@@ -117,10 +117,10 @@ export interface FriendsView {
 
 async function view(): Promise<FriendsView> {
   const { db } = fb();
-  const me = (await getDoc(doc(db, 'users', (await currentUser()).uid))).data();
+  const me = (await getDoc(doc(db, 'apa_users', (await currentUser()).uid))).data();
   if (!me) return { friends: [], incoming: [], outgoing: [] };
   const load = async (ids: string[]) => {
-    const docs = await Promise.all(ids.map((id) => getDoc(doc(db, 'users', id))));
+    const docs = await Promise.all(ids.map((id) => getDoc(doc(db, 'apa_users', id))));
     return docs
       .map((d) => d.data())
       .filter(Boolean)
@@ -163,7 +163,7 @@ export interface LeaderRowView {
 export async function leaderboard(region: string): Promise<{ rows: LeaderRowView[]; me: { rank: number; row: LeaderRowView } | null }> {
   const { db } = fb();
   const uid = (await currentUser()).uid;
-  const qs = await getDocs(query(collection(db, 'users'), orderBy('rating', 'desc'), limit(300)));
+  const qs = await getDocs(query(collection(db, 'apa_users'), orderBy('rating', 'desc'), limit(300)));
   const all = qs.docs
     .map((d) => d.data() as any)
     .filter((u) => region === 'all' || u.region === region)

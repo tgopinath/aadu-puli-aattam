@@ -1,26 +1,17 @@
-rules_version = '2';
-// Clients may READ game data; every write that matters goes through /api/game
-// (firebase-admin bypasses these rules). The only client write allowed is a
-// user's own presence heartbeat and clearing their own match notification.
-service cloud.firestore {
-  match /databases/{db}/documents {
-    function signedIn() { return request.auth != null; }
-
-    match /users/{uid} {
-      allow read: if signedIn();
-      allow update: if signedIn() && request.auth.uid == uid
+    // ── AADU PULI AATTAM (begin) — collections prefixed apa_.
+    // Clients only read; every game write goes through the /api/game function
+    // (firebase-admin). A user may update only their own presence fields.
+    match /apa_users/{uid} {
+      allow read: if request.auth != null;
+      allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'matchRoom'])
         && (!('lastSeen' in request.resource.data) || request.resource.data.lastSeen is int)
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['matchRoom']) || request.resource.data.matchRoom == null);
     }
-    match /rooms/{id} {
-      allow read: if signedIn();
+    match /apa_rooms/{id} {
+      allow read: if request.auth != null;
     }
-    match /invites/{id} {
-      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    match /apa_invites/{id} {
+      allow read: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
     }
-    match /{rest=**} {
-      allow read, write: if false;
-    }
-  }
-}
+    // ── AADU PULI AATTAM (end)

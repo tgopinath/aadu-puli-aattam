@@ -111,7 +111,7 @@ export class OnlineClient {
     const { db } = fb();
     const beat = () => {
       if (!this.uid || document.visibilityState === 'hidden') return;
-      updateDoc(doc(db, 'users', this.uid), { lastSeen: Date.now() }).catch(() => {});
+      updateDoc(doc(db, 'apa_users', this.uid), { lastSeen: Date.now() }).catch(() => {});
     };
     beat();
     this.heartbeat = setInterval(beat, 30_000);
@@ -121,7 +121,7 @@ export class OnlineClient {
   private watchMe() {
     const { db } = fb();
     let first = true;
-    this.unsubMe = onSnapshot(doc(db, 'users', this.uid!), async (snap) => {
+    this.unsubMe = onSnapshot(doc(db, 'apa_users', this.uid!), async (snap) => {
       const d = snap.data();
       if (!d) return;
       if (!first) this.emit({ t: 'friendsChanged' });
@@ -129,8 +129,8 @@ export class OnlineClient {
       if (d.username) store.setProfile({ username: d.username, token: this.uid });
       if (d.matchRoom && this.queued) {
         this.queued = false;
-        updateDoc(doc(db, 'users', this.uid!), { matchRoom: null }).catch(() => {});
-        const r = await getDoc(doc(db, 'rooms', d.matchRoom));
+        updateDoc(doc(db, 'apa_users', this.uid!), { matchRoom: null }).catch(() => {});
+        const r = await getDoc(doc(db, 'apa_rooms', d.matchRoom));
         const seats = r.data()?.seats;
         const side: Side | null = seats?.tiger?.uid === this.uid ? 'tiger' : seats?.goat?.uid === this.uid ? 'goat' : null;
         if (side) this.joined(d.matchRoom, side);
@@ -142,7 +142,7 @@ export class OnlineClient {
     const { db } = fb();
     const recent = (at: number) => Date.now() - at < 2 * 60_000;
     this.unsubInv.push(
-      onSnapshot(query(collection(db, 'invites'), where('to', '==', this.uid), where('status', '==', 'open')), (qs) => {
+      onSnapshot(query(collection(db, 'apa_invites'), where('to', '==', this.uid), where('status', '==', 'open')), (qs) => {
         qs.docChanges().forEach((c) => {
           const v = c.doc.data();
           if (c.type === 'removed' || this.seenInvites.has(v.id) || !recent(v.at)) return;
@@ -150,7 +150,7 @@ export class OnlineClient {
           this.emit({ t: 'challenged', room: v.room, from: { id: v.from, display: v.fromName, avatar: v.fromAvatar }, side: v.side });
         });
       }),
-      onSnapshot(query(collection(db, 'invites'), where('from', '==', this.uid), where('status', '==', 'declined')), (qs) => {
+      onSnapshot(query(collection(db, 'apa_invites'), where('from', '==', this.uid), where('status', '==', 'declined')), (qs) => {
         qs.docChanges().forEach((c) => {
           const v = c.doc.data();
           if (c.type === 'added' && recent(v.at) && v.room === this.room) {
@@ -181,7 +181,7 @@ export class OnlineClient {
     this.oppUid = null;
     const openedAt = Date.now();
     this.unsubRoom = onSnapshot(
-      doc(db, 'rooms', id),
+      doc(db, 'apa_rooms', id),
       (snap) => {
         const r = snap.data();
         if (!r) {
@@ -233,7 +233,7 @@ export class OnlineClient {
     this.unsubOpp?.();
     this.oppUid = uid;
     this.oppSeen = Date.now();
-    this.unsubOpp = onSnapshot(doc(db, 'users', uid), (s) => {
+    this.unsubOpp = onSnapshot(doc(db, 'apa_users', uid), (s) => {
       this.oppSeen = s.data()?.lastSeen ?? 0;
       if (this.last) this.reemit();
     });

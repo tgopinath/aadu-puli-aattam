@@ -44,7 +44,11 @@ npx vercel dev     # full stack locally, needs the env vars below
 | `VITE_FIREBASE_CONFIG` | Vercel (all envs) | the web app `firebaseConfig` object as one-line JSON (public) |
 | `FIREBASE_SERVICE_ACCOUNT` | Vercel (secret) | the service-account key JSON (or base64 of it) |
 
-Firebase console setup: enable Authentication → Anonymous, Email/Password, Google; create Firestore (production mode); add your Vercel domain under Authentication → Settings → Authorized domains. Publish the security rules with `npm run rules:deploy` (reads `firebase-service-account.json`, which is git-ignored).
+Firebase project: the shared **gopinath-apps** project (also used by Boost, Kolam and Kalvi). This game keeps all its data in `apa_*` collections so it never touches the other apps' `users` or `boostRooms` data.
+
+Console setup: Authentication → enable Anonymous, Email/Password, Google; add the Vercel domain under Authentication → Settings → Authorized domains.
+
+Security rules: `firestore.rules` holds only this game's block. `npm run rules:deploy` reads the project's LIVE rules, inserts or replaces just that block, saves the previous rules to `.rules-backup.txt`, and publishes. Use `npm run rules:deploy -- --dry` to preview. It needs `firebase-service-account.json` (git-ignored).
 
 ## Deploy
 

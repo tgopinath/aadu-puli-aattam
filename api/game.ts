@@ -45,8 +45,8 @@ function app() {
 }
 
 const db = () => getFirestore(app());
-const rooms = () => db().collection('rooms');
-const users = () => db().collection('users');
+const rooms = () => db().collection('apa_rooms');
+const users = () => db().collection('apa_users');
 
 type Ctx = { uid: string; anonymous: boolean; body: any; now: number };
 
@@ -104,7 +104,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
         if (anonymous) throw new GameError('needAccount');
         const name = String(body.username).trim().toLowerCase();
         if (!USERNAME.test(name)) throw new GameError('badUsername');
-        const taken = await tx.get(db().collection('usernames').doc(name));
+        const taken = await tx.get(db().collection('apa_usernames').doc(name));
         if (taken.exists && taken.data()!.uid !== uid) throw new GameError('taken');
         claim = name;
       }
@@ -112,8 +112,8 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
       if (body.avatar !== undefined) u.avatar = cleanAvatar(body.avatar);
       if (body.region !== undefined) u.region = cleanRegion(body.region);
       if (claim) {
-        if (u.username) tx.delete(db().collection('usernames').doc(u.username));
-        tx.set(db().collection('usernames').doc(claim), { uid });
+        if (u.username) tx.delete(db().collection('apa_usernames').doc(u.username));
+        tx.set(db().collection('apa_usernames').doc(claim), { uid });
         u.username = claim;
       }
       tx.set(users().doc(uid), u);
@@ -144,7 +144,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
 
   async quick({ uid, body, now }) {
     return db().runTransaction(async (tx) => {
-      const qRef = db().collection('queue').doc('main');
+      const qRef = db().collection('apa_queue').doc('main');
       const q = (await tx.get(qRef)).data() as { uid: string; name: string; at: number } | undefined;
       const me = await getUser(tx, uid);
       if (q && q.uid !== uid && now - q.at < 45_000) {
@@ -167,7 +167,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
 
   async cancelQuick({ uid }) {
     return db().runTransaction(async (tx) => {
-      const qRef = db().collection('queue').doc('main');
+      const qRef = db().collection('apa_queue').doc('main');
       const q = (await tx.get(qRef)).data();
       if (q?.uid === uid) tx.delete(qRef);
       tx.set(users().doc(uid), { matchRoom: null }, { merge: true });
@@ -238,7 +238,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
   async friendRequest({ uid, body }) {
     return db().runTransaction(async (tx) => {
       const name = String(body.username ?? '').trim().toLowerCase().replace(/^@/, '');
-      const ref = USERNAME.test(name) ? await tx.get(db().collection('usernames').doc(name)) : null;
+      const ref = USERNAME.test(name) ? await tx.get(db().collection('apa_usernames').doc(name)) : null;
       if (!ref?.exists) throw new GameError('noUser');
       const [me, target] = await Promise.all([getUser(tx, uid), getUser(tx, ref.data()!.uid)]);
       if (!me || !target) throw new GameError('noUser');
@@ -280,7 +280,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
       const room = newRoom(id, now, { invitee: friend.uid });
       const side = seat(room, uid, me.display, body.side);
       tx.set(rooms().doc(id), room);
-      tx.set(db().collection('invites').doc(id), {
+      tx.set(db().collection('apa_invites').doc(id), {
         id,
         room: id,
         from: uid,
@@ -297,7 +297,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
 
   async decline({ uid, body }) {
     return db().runTransaction(async (tx) => {
-      const ref = db().collection('invites').doc(String(body.invite ?? '').toUpperCase().slice(0, 6) || 'none');
+      const ref = db().collection('apa_invites').doc(String(body.invite ?? '').toUpperCase().slice(0, 6) || 'none');
       const inv = (await tx.get(ref)).data();
       if (!inv || inv.to !== uid) throw new GameError('noRequest');
       tx.update(ref, { status: 'declined' });
@@ -307,7 +307,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
   },
 
   async acceptInvite({ uid, body }) {
-    const ref = db().collection('invites').doc(String(body.invite ?? '').toUpperCase().slice(0, 6) || 'none');
+    const ref = db().collection('apa_invites').doc(String(body.invite ?? '').toUpperCase().slice(0, 6) || 'none');
     const inv = (await ref.get()).data();
     if (!inv || inv.to !== uid) throw new GameError('noRequest');
     await ref.update({ status: 'accepted' });
