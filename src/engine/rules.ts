@@ -1,4 +1,4 @@
-import { BOARDS, BoardGeometry, TRADITIONAL_BOARD } from './board';
+import { BOARDS, BoardGeometry, TRADITIONAL_BOARD } from './board.js';
 
 export type Side = 'tiger' | 'goat';
 export const EMPTY = 0;

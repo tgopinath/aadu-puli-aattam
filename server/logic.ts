@@ -14,8 +14,8 @@ import {
   forceResult,
   makeCtx,
   replay,
-} from '../src/engine/rules';
-import { REACTIONS, REGIONS, type Region } from '../src/shared/protocol';
+} from '../src/engine/rules.js';
+import { REACTIONS, REGIONS, type Region } from '../src/shared/protocol.js';
 
 export class GameError extends Error {
   constructor(public code: string, public status = 400) {

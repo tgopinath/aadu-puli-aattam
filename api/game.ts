@@ -34,7 +34,7 @@ import {
   score,
   seat,
   sideOf,
-} from '../server/logic';
+} from '../server/logic.js';
 
 function app() {
   if (getApps().length) return getApps()[0];
