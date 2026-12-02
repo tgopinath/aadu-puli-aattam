@@ -1,0 +1,7 @@
+{
+  "appId": "com.aadupuli.game",
+  "appName": "Aadu Puli Aattam",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#1a0e08" },
+  "ios": { "backgroundColor": "#1a0e08", "contentInset": "always" }
+}

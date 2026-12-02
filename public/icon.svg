@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="g" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#8a4b22"/><stop offset="1" stop-color="#3b1d0b"/></radialGradient>
+    <radialGradient id="f" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffb547"/><stop offset=".55" stop-color="#f08a1c"/><stop offset="1" stop-color="#b9540b"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <g stroke="#f3e6d4" stroke-width="10" stroke-linecap="round" opacity=".55" fill="none">
+    <path d="M256 70 L96 440 M256 70 L203 440 M256 70 L309 440 M256 70 L416 440 M60 250 H452 M60 340 H452 M96 440 H416"/>
+  </g>
+  <g transform="translate(256 270) scale(7.2)">
+    <circle cx="-10.5" cy="-11" r="5.2" fill="#e07a14" stroke="#1f140c" stroke-width="1.2"/>
+    <circle cx="10.5" cy="-11" r="5.2" fill="#e07a14" stroke="#1f140c" stroke-width="1.2"/>
+    <circle r="15.5" fill="url(#f)" stroke="#1f140c" stroke-width="1.4"/>
+    <g fill="#1f140c"><path d="M-2.6 -15 L0 -8 L2.6 -15 Z"/><path d="M-15.3 -2 L-9 -1 L-15 1.6 Z"/><path d="M15.3 -2 L9 -1 L15 1.6 Z"/></g>
+    <ellipse cx="-4.2" cy="5.2" rx="5.4" ry="4.4" fill="#fff6e6"/><ellipse cx="4.2" cy="5.2" rx="5.4" ry="4.4" fill="#fff6e6"/>
+    <path d="M-9 -3.5 Q -5.5 -6.8 -2.4 -3.6 Q -5.6 -1.6 -9 -3.5 Z" fill="#ffe26b" stroke="#1f140c" stroke-width=".9"/>
+    <path d="M9 -3.5 Q 5.5 -6.8 2.4 -3.6 Q 5.6 -1.6 9 -3.5 Z" fill="#ffe26b" stroke="#1f140c" stroke-width=".9"/>
+    <path d="M-2.8 2 L2.8 2 L0 5 Z" fill="#c2405a"/>
+  </g>
+</svg>

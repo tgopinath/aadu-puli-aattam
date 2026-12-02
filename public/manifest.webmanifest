@@ -1,0 +1,14 @@
+{
+  "name": "Aadu Puli Aattam — ஆடு புலி ஆட்டம்",
+  "short_name": "Aadu Puli",
+  "description": "The traditional Tamil goat-and-tiger strategy game.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a0e08",
+  "theme_color": "#1a0e08",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

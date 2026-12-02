@@ -1,0 +1,26 @@
+rules_version = '2';
+// Clients may READ game data; every write that matters goes through /api/game
+// (firebase-admin bypasses these rules). The only client write allowed is a
+// user's own presence heartbeat and clearing their own match notification.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'matchRoom'])
+        && (!('lastSeen' in request.resource.data) || request.resource.data.lastSeen is int)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['matchRoom']) || request.resource.data.matchRoom == null);
+    }
+    match /rooms/{id} {
+      allow read: if signedIn();
+    }
+    match /invites/{id} {
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
+    match /{rest=**} {
+      allow read, write: if false;
+    }
+  }
+}
