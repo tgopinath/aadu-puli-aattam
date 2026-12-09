@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react';
+import type React from 'react';
 import { Ctx, GOAT, GameState, Move, TIGER, applyMove } from '../engine/rules';
 import { GoatToken, PieceDefs, TigerToken } from './Pieces';
 import { Theme } from './themes';
@@ -93,13 +94,41 @@ function BoardSurface({ ctx, theme }: { ctx: Ctx; theme: Theme }) {
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <radialGradient id={`vig-${theme.id}`} cx="50%" cy="42%" r="72%">
+          <stop offset="55%" stopColor="#000" stopOpacity="0" />
+          <stop offset="100%" stopColor="#000" stopOpacity={theme.id === 'minimal' ? 0.1 : 0.42} />
+        </radialGradient>
+        <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.1" />
+          <stop offset="35%" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id={`stud-${theme.id}`} cx="38%" cy="32%" r="75%">
+          <stop offset="0%" stopColor="#fff" />
+          <stop offset="55%" stopColor={theme.point} />
+          <stop offset="100%" stopColor={theme.pointRing} />
+        </radialGradient>
+        <pattern id={`grain-${theme.id}`} width="120" height="40" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="#000" strokeWidth="0.8" opacity={theme.id === 'minimal' ? 0.03 : 0.12}>
+            <path d="M0 6 C 30 2, 60 10, 120 5" />
+            <path d="M0 17 C 40 21, 80 13, 120 18" />
+            <path d="M0 29 C 25 26, 70 33, 120 28" />
+          </g>
+          <path d="M0 36 C 50 33, 70 39, 120 35" fill="none" stroke="#fff" strokeWidth="0.6" opacity="0.05" />
+        </pattern>
         <pattern id="kolam" width="18" height="18" patternUnits="userSpaceOnUse">
           <circle cx="9" cy="9" r="1.3" fill={theme.motifColor} opacity="0.5" />
           <path d="M0 9 Q 4.5 4.5 9 9 T 18 9" fill="none" stroke={theme.motifColor} strokeWidth="0.6" opacity="0.35" />
         </pattern>
       </defs>
       <rect x={-14} y={-14} width={w + 28} height={h + 28} rx={22} fill={theme.frame} />
-      <rect x={-6} y={-6} width={w + 12} height={h + 12} rx={16} fill={`url(#bg-${theme.id})`} stroke={theme.frameInner} strokeWidth={2} />
+      {/* frame bevel: lit top edge and a darker lip */}
+      <rect x={-13} y={-13} width={w + 26} height={h + 26} rx={21} fill="url(#sheen)" stroke="#fff" strokeOpacity={0.12} strokeWidth={1} />
+      <rect x={-6} y={-6} width={w + 12} height={h + 12} rx={16} fill={`url(#bg-${theme.id})`} />
+      {theme.motif !== 'neon' && <rect x={-6} y={-6} width={w + 12} height={h + 12} rx={16} fill={`url(#grain-${theme.id})`} />}
+      <rect x={-6} y={-6} width={w + 12} height={h + 12} rx={16} fill={`url(#vig-${theme.id})`} />
+      {/* inset shadow under the frame lip */}
+      <rect x={-4.5} y={-4.5} width={w + 9} height={h + 9} rx={14.5} fill="none" stroke="#000" strokeOpacity={0.3} strokeWidth={3} />
+      <rect x={-6} y={-6} width={w + 12} height={h + 12} rx={16} fill="none" stroke={theme.frameInner} strokeWidth={2} />
       {theme.motif === 'kolam' && <rect x={-6} y={-6} width={w + 12} height={h + 12} rx={16} fill="url(#kolam)" />}
       {theme.motif === 'temple' && <TempleMotif w={w} h={h} color={theme.motifColor} />}
       {theme.motif === 'gold' && <GoldCorners w={w} h={h} color={theme.motifColor} />}
@@ -153,6 +182,9 @@ function TempleMotif({ w, h, color }: { w: number; h: number; color: string }) {
 
 const MemoSurface = memo(BoardSurface);
 
+/** Eight burst directions for the capture sparks. */
+const SPARKS = Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2 + 0.3);
+
 export function Board(p: Props) {
   const { ctx, theme } = p;
   const P = ctx.board.points;
@@ -173,6 +205,15 @@ export function Board(p: Props) {
       <PieceDefs />
       <MemoSurface ctx={ctx} theme={theme} />
 
+      {/* carved groove under the movement lines */}
+      {!theme.lineGlow && (
+        <g stroke="#000" strokeOpacity={theme.id === 'minimal' ? 0.12 : 0.38} strokeWidth={theme.lineWidth + 2.4} strokeLinecap="round" transform="translate(0 1.4)">
+          {ctx.board.edges.map(([a, b]) => (
+            <line key={`g${a}-${b}`} x1={P[a].x} y1={P[a].y} x2={P[b].x} y2={P[b].y} />
+          ))}
+        </g>
+      )}
+
       {/* movement lines */}
       <g stroke={theme.line} strokeWidth={theme.lineWidth} strokeLinecap="round" filter={theme.lineGlow ? 'url(#glow)' : undefined}>
         {ctx.board.edges.map(([a, b]) => (
@@ -191,9 +232,18 @@ export function Board(p: Props) {
         const hl = p.highlight?.includes(pt.id);
         return (
           <g key={pt.id} transform={`translate(${pt.x} ${pt.y})`}>
-            <circle r={6.5} fill={theme.point} stroke={theme.pointRing} strokeWidth={2} />
+            <circle r={6.5} fill={`url(#stud-${theme.id})`} stroke={theme.pointRing} strokeWidth={2} />
             {lastTo === pt.id && <circle r={22} fill="none" stroke={theme.select} strokeWidth={2} opacity={0.5} />}
             {hl && <circle className="pulse" r={21} fill="none" stroke={theme.target} strokeWidth={3} />}
+            {tgt && (
+              <circle
+                className="target-wave"
+                r={tgt.kind === 'jump' ? 13 : 10}
+                fill="none"
+                stroke={tgt.kind === 'jump' ? theme.capture : theme.target}
+                strokeWidth={2}
+              />
+            )}
             {tgt && (
               <circle
                 className="target"
@@ -215,6 +265,11 @@ export function Board(p: Props) {
           <g className="ghost-inner">
             <GoatToken />
           </g>
+          <g className="sparks">
+            {SPARKS.map((a, i) => (
+              <circle key={i} r={i % 2 ? 2 : 2.8} fill={i % 3 ? theme.capture : '#ffe3a3'} style={{ '--dx': `${Math.cos(a) * 30}px`, '--dy': `${Math.sin(a) * 30}px` } as React.CSSProperties} />
+            ))}
+          </g>
         </g>
       )}
 
@@ -231,6 +286,7 @@ export function Board(p: Props) {
             className={`piece ${pc.kind} ${sel ? 'sel' : ''} ${movable && p.interactive ? 'movable' : ''}`}
             style={{ transform: `translate(${pt.x}px, ${pt.y}px)` }}
           >
+            {movable && p.interactive && !sel && <circle r={19} className="movable-ring" fill={theme.target} fillOpacity={0.14} stroke={theme.target} strokeOpacity={0.6} strokeWidth={1.5} />}
             {(sel || hinted) && <circle r={21} fill="none" stroke={hinted ? '#7CFFB2' : theme.select} strokeWidth={3} className="sel-ring" />}
             <g key={anim} className={`anim-${pc.lastKind}`}>
               {pc.kind === 'tiger' ? <TigerToken /> : <GoatToken />}

@@ -392,3 +392,50 @@ html[lang='ta'] .lesson h2, html[lang='hi'] .lesson h2 { font-family: var(--font
 
 .btn.google { background: #fff; color: #1f1f1f; border-color: #dadce0; }
 .g-logo { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); font-size: 13px; }
+
+/* ---------- visual polish ---------- */
+/* Painted once on a fixed layer instead of background-attachment: fixed, which repaints while scrolling on phones. */
+body { background: var(--bg); }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #3a1d0c 0%, rgba(26, 14, 8, 0) 60%),
+    radial-gradient(80% 50% at 50% 110%, rgba(63, 191, 143, 0.07), rgba(26, 14, 8, 0) 70%),
+    var(--bg);
+}
+/* Board shadow as a box-shadow on the wrapper: the old filter on the whole SVG re-rasterised on every piece animation. */
+.board { filter: none; }
+.board-wrap { border-radius: 5.2% / 5.4%; box-shadow: 0 18px 34px -8px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.35); }
+.theme-card .board-wrap, .board-wrap.small { box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.5); }
+.piece.movable .tiger-token, .piece.movable .goat-token { filter: none; }
+.movable-ring { animation: movable 1.6s ease-in-out infinite; pointer-events: none; }
+@keyframes movable { 50% { fill-opacity: 0.04; stroke-opacity: 0.25; } }
+.target-wave { pointer-events: none; transform-box: fill-box; transform-origin: center; animation: wave 1.4s ease-out infinite; }
+@keyframes wave { from { transform: scale(1); stroke-opacity: 0.7; } to { transform: scale(2); stroke-opacity: 0; } }
+.sparks circle { opacity: 0; animation: spark 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+@keyframes spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); } }
+.board.still .sparks, .reduce-motion .sparks, .board.still .target-wave, .reduce-motion .target-wave { display: none; }
+
+/* depth on surfaces and buttons */
+.btn.ghost { background: linear-gradient(180deg, #3a2112, var(--surface)); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.btn.gold { position: relative; overflow: hidden; }
+.btn.gold::after { content: ''; position: absolute; inset: 0 0 50% 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0)); pointer-events: none; }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.pcard { background: linear-gradient(160deg, #3a2112, var(--surface) 70%); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.pcard.active.tiger { background: linear-gradient(160deg, #4d2a10, var(--surface) 70%); }
+.pcard.active.goat { background: linear-gradient(160deg, #3f3226, var(--surface) 70%); }
+.captured-tray .slot.full { box-shadow: 0 0 10px rgba(240, 138, 28, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.turn-banner { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 10px rgba(0, 0, 0, 0.25); }
+.list-item, .stat-tile, .ach { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.sheet { box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5); }
+.result-card { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.result-card::before { content: ''; position: absolute; left: 50%; top: -40%; width: 140%; aspect-ratio: 1; transform: translateX(-50%); background: radial-gradient(circle, rgba(143, 227, 194, 0.16), rgba(143, 227, 194, 0) 60%); pointer-events: none; }
+.result-card > *:not(.confetti) { position: relative; }
+.confetti i:nth-child(3n) { border-radius: 50%; width: 9px; height: 9px; }
+.confetti i:nth-child(4n) { width: 5px; height: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .movable-ring, .target-wave, .sparks, .sel-ring, .target, .pulse { animation: none !important; }
+  .target-wave, .sparks { display: none; }
+  .piece, .btn { transition: none !important; }
+}

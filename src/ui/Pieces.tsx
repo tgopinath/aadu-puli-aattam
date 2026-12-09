@@ -42,6 +42,8 @@ export function TigerToken() {
         <circle cx="10.5" cy="-11" r="2.4" fill="#f9e3c3" />
         {/* head */}
         <circle r="15.5" fill="url(#tigerFur)" stroke="#1f140c" strokeWidth="1.4" />
+        {/* soft top-left gloss */}
+        <ellipse cx="-5" cy="-9" rx="7.5" ry="3.6" fill="#fff" opacity="0.22" transform="rotate(-20 -5 -9)" />
         {/* stripes */}
         <g fill="#1f140c">
           <path d="M-2.6 -15 L0 -8 L2.6 -15 Z" />
@@ -91,6 +93,7 @@ export function GoatToken() {
         </g>
         {/* head */}
         <path d="M0 -13 C 10 -13, 12 -4, 9.5 4 C 7.5 11, 3.5 14, 0 14 C -3.5 14, -7.5 11, -9.5 4 C -12 -4, -10 -13, 0 -13 Z" fill="url(#goatFur)" stroke="#5c4a33" strokeWidth="1.3" />
+        <ellipse cx="-3.5" cy="-8" rx="4.5" ry="2.6" fill="#fff" opacity="0.55" transform="rotate(-18 -3.5 -8)" />
         {/* forehead tuft */}
         <path d="M-3 -12 Q 0 -8 3 -12 Q 0 -15 -3 -12 Z" fill="#fff" stroke="#5c4a33" strokeWidth="0.6" />
         {/* eyes */}
