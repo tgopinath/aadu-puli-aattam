@@ -1,5 +1,5 @@
 // Offline cache: network-first for HTML, cache-first for hashed assets.
-const CACHE = 'apa-v1';
+const CACHE = 'apa-v2';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg'])));
   self.skipWaiting();
