@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Difficulty } from '../ai/ai';
 import { Side, TRADITIONAL, VARIANTS, getRules, initialState, makeCtx } from '../engine/rules';
 import { REGIONS, type Region, type ServerMsg } from '../shared/protocol';
-import { auth, leaderboard, type LeaderRowView } from './auth';
+import { auth, leaderboard, periodLeaderboard, type LeaderRowView, type PeriodRowView } from './auth';
 import { Board, trackPieces } from './Board';
 import type { GameSetup } from './Game';
 import { LANGS, useT } from './i18n';
@@ -332,6 +332,7 @@ export function OnlineLobby({ nav, join }: { nav: Nav; join?: string }) {
   const [name, setName] = useState(profile.name);
   const [code, setCode] = useState(join ?? '');
   const [side, setSide] = useState<Side | 'random'>('random');
+  const [roomBoard, setRoomBoard] = useState<string>('traditional');
   const [phase, setPhase] = useState<'menu' | 'waiting' | 'searching'>('menu');
   const [room, setRoom] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -378,7 +379,7 @@ export function OnlineLobby({ nav, join }: { nav: Nav; join?: string }) {
   function startGame(m: Extract<ServerMsg, { t: 'state' }>) {
     nav({
       name: 'game',
-      setup: { mode: 'online', rulesId: 'traditional', humanSide: client.side, names: { tiger: m.players.tiger!.name, goat: m.players.goat!.name } },
+      setup: { mode: 'online', rulesId: m.rulesId ?? 'traditional', humanSide: client.side, names: { tiger: m.players.tiger!.name, goat: m.players.goat!.name } },
     });
   }
 
@@ -386,7 +387,7 @@ export function OnlineLobby({ nav, join }: { nav: Nav; join?: string }) {
   const doCreate = () => {
     setErr(null);
     remember();
-    client.send({ t: 'create', name, side, pid: profile.pid, region: profile.region });
+    client.send({ t: 'create', name, side, rulesId: roomBoard, pid: profile.pid, region: profile.region });
   };
   const doJoin = () => {
     setErr(null);
@@ -479,6 +480,16 @@ export function OnlineLobby({ nav, join }: { nav: Nav; join?: string }) {
             </button>
           ))}
         </div>
+        <label className="field">
+          <span>{t('roomBoard')}</span>
+          <select value={roomBoard} onChange={(e) => setRoomBoard(e.target.value)}>
+            {(['traditional', 'baghChal'] as const).map((id) => (
+              <option key={id} value={id}>
+                {t(`v_${id}`)}
+              </option>
+            ))}
+          </select>
+        </label>
         <button className="btn gold" onClick={doCreate}>
           {t('createRoom')}
         </button>
@@ -853,22 +864,39 @@ export function LeaderboardScreen({ nav }: { nav: Nav }) {
   const { t } = useT();
   const profile = useStore((d) => d.profile);
   const [region, setRegion] = useState<Region | 'all'>('all');
-  const [data, setData] = useState<{ rows: LeaderRowView[]; me: { rank: number; row: LeaderRowView } | null } | null>(null);
+  const [period, setPeriod] = useState<'week' | 'month' | 'all'>('week');
+  type Row = (LeaderRowView | PeriodRowView) & { score: number };
+  const [data, setData] = useState<{ rows: Row[]; me: { rank: number; row: Row } | null } | null>(null);
   const [err, setErr] = useState(false);
   useEffect(() => {
     let alive = true;
     setData(null);
     setErr(false);
-    leaderboard(region)
+    const withScore = <R extends LeaderRowView | PeriodRowView>(d: { rows: R[]; me: { rank: number; row: R } | null }, f: (r: R) => number) => ({
+      rows: d.rows.map((r) => ({ ...r, score: f(r) })),
+      me: d.me ? { rank: d.me.rank, row: { ...d.me.row, score: f(d.me.row) } } : null,
+    });
+    (period === 'all'
+      ? leaderboard(region).then((d) => withScore(d, (r) => r.rating))
+      : periodLeaderboard(period, region).then((d) => withScore(d, (r) => r.pts))
+    )
       .then((d) => alive && setData(d))
       .catch(() => alive && setErr(true));
     return () => {
       alive = false;
     };
-  }, [region, profile.pid]);
+  }, [region, period, profile.pid]);
   const medal = (i: number) => ['🥇', '🥈', '🥉'][i] ?? `${i + 1}`;
+  const unit = period === 'all' ? '' : ` ${t('pts')}`;
   return (
     <div className="setup">
+      <div className="seg" role="tablist" aria-label={t('lbPeriod')}>
+        {(['week', 'month', 'all'] as const).map((p) => (
+          <button key={p} role="tab" aria-selected={period === p} className={period === p ? 'on' : ''} onClick={() => setPeriod(p)}>
+            {t(p === 'week' ? 'lbWeek' : p === 'month' ? 'lbMonth' : 'lbAll')}
+          </button>
+        ))}
+      </div>
       <div className="seg">
         {(['all', ...REGIONS] as const).map((r) => (
           <button key={r} className={region === r ? 'on' : ''} onClick={() => setRegion(r)}>
@@ -876,11 +904,15 @@ export function LeaderboardScreen({ nav }: { nav: Nav }) {
           </button>
         ))}
       </div>
+      <p className="muted small center">{t(period === 'all' ? 'lbAllSub' : 'lbPeriodSub')}</p>
       {data?.me && (
         <div className="card me-rank">
           <b>#{data.me.rank}</b>
           <span className="grow">{t('yourRank')}</span>
-          <b>{data.me.row.rating}</b>
+          <b>
+            {data.me.row.score}
+            {unit}
+          </b>
         </div>
       )}
       {err && <p className="feedback bad">{t('serverDown')}</p>}
@@ -896,10 +928,14 @@ export function LeaderboardScreen({ nav }: { nav: Nav }) {
                 {r.me ? ` · ${t('you')}` : ''}
               </span>
               <span className="li-sub">
-                {t(`rg_${r.region}`)} · {r.wins}W {r.losses}L {r.draws}D · 🐯{r.tigerWins} 🐐{r.goatWins}
+                {t(`rg_${r.region}`)} · {r.wins}W {r.losses}L {r.draws}D
+                {'tigerWins' in r ? ` · 🐯${r.tigerWins} 🐐${r.goatWins}` : ''}
               </span>
             </span>
-            <b className="rating">{r.rating}</b>
+            <b className="rating">
+              {r.score}
+              {unit}
+            </b>
           </div>
         ))}
       </div>
@@ -909,3 +945,4 @@ export function LeaderboardScreen({ nav }: { nav: Nav }) {
     </div>
   );
 }
+

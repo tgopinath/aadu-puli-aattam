@@ -90,7 +90,9 @@ export function Game({ setup, onExit, onRematch }: { setup: GameSetup; onExit: (
   useEffect(() => {
     if (!client) return;
     const applyServer = (m: Extract<ServerMsg, { t: 'state' }>) => {
-      const c = makeCtx(getRules(rulesId));
+      const rid = m.rulesId ?? rulesId;
+      if (rid !== rulesId) setRulesId(rid);
+      const c = makeCtx(getRules(rid));
       let s = replay(c, m.history);
       if (m.forced) s = forceResult(s, m.forced.winner, m.forced.reason);
       setState(s);

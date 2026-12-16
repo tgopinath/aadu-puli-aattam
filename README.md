@@ -10,7 +10,7 @@ The traditional Tamil goat-and-tiger strategy game: web/PWA app, Node game serve
 | AI: Easy / Medium / Hard / Expert (negamax, alpha-beta, transposition table, move ordering, iterative deepening) | `src/ai`, runs in a Web Worker |
 | Play vs computer, pass-and-play, daily challenge | done |
 | Online: random opponents, private rooms (code + invite link), rematch, reactions, reconnect, forfeit after a minute away | `api/game.ts`, `server/logic.ts`, `src/ui/online.ts` |
-| Leaderboard (Elo, Global / Tamil Nadu / India / World) | `server/logic.ts` `score()`, Firestore `users` |
+| Leaderboards: this week and this month (win 3 pts, draw 1; ISO week / calendar month, UTC) and all-time Elo; Global / Tamil Nadu / India / World | `server/logic.ts` `score()` + `addToPeriod()`, Firestore `apa_users` and `apa_periods/{w2026-51 or m2026-12}/players/{uid}` |
 | 10-lesson interactive tutorial, English / Tamil / Hindi | `src/ui/Tutorial.tsx`, `src/ui/i18n.ts` |
 | 6 board themes, original SVG tiger/goat art, animations, synthesized sound + music | `src/ui` |
 | XP, levels, 10 achievements, daily login reward, stats, history | `src/ui/store.ts` (on device) |
@@ -20,7 +20,7 @@ The traditional Tamil goat-and-tiger strategy game: web/PWA app, Node game serve
 | Not built yet | Apple sign-in, password reset, tournaments, admin dashboard, Postgres |
 
 ### Rules (traditional default)
-3 tigers start on points 0, 3, 4. Goats move first and place one per turn; they can't move until all 15 are placed. Tigers step along a line or jump one adjacent goat to the empty point directly beyond it on the same line. Goats win when no tiger can move. Tigers win at 5 captures. Draw on threefold repetition or 80 plies without a capture once everything is placed. Variants: chain captures, tigers placed by player, goats move while placing, 7-capture long game, and **Bagh Chal** from Nepal (5×5 board with the alquerque diagonals, 4 tigers on the corners, 20 goats, 5 captures win) (`VARIANTS` in `src/engine/rules.ts`, boards in `src/engine/board.ts`). Pick one under Rule variant for games against the computer or pass-and-play; online games stay on the Tamil board.
+3 tigers start on points 0, 3, 4. Goats move first and place one per turn; they can't move until all 15 are placed. Tigers step along a line or jump one adjacent goat to the empty point directly beyond it on the same line. Goats win when no tiger can move. Tigers win at 5 captures. Draw on threefold repetition or 80 plies without a capture once everything is placed. Variants: chain captures, tigers placed by player, goats move while placing, 7-capture long game, and **Bagh Chal** from Nepal (5×5 board with the alquerque diagonals, 4 tigers on the corners, 20 goats, 5 captures win) (`VARIANTS` in `src/engine/rules.ts`, boards in `src/engine/board.ts`). Pick one under Rule variant for games against the computer or pass-and-play. Private online rooms can be created on the Tamil board or the Bagh Chal board; quick match and friend challenges use the Tamil board. A third, smaller triangle board was considered but not added: no reliable written rules source was found for it.
 
 ## Stack
 
@@ -76,3 +76,4 @@ The native apps call the Vercel API, so point `/api/game` at your Vercel URL for
 - `rooms/{code}`: seats, move history, status, forced result, rematch votes, last reaction.
 - `invites/{code}`: friend challenges.
 - `queue/main`: the one waiting player for random matchmaking.
+- `apa_periods/{key}/players/{uid}`: weekly (`w2026-51`) and monthly (`m2026-12`) points rows, written by the API when a game is scored. Needs the `apa leaderboards` rules sub-block deployed (clients read only).

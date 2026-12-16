@@ -209,6 +209,7 @@ export class OnlineClient {
           t: 'state',
           room: id,
           game: r.game,
+          rulesId: r.rulesId ?? 'traditional',
           history: r.history,
           forced: r.forced,
           players: {
@@ -287,7 +288,7 @@ export class OnlineClient {
     const name = store.get().profile.name;
     switch (m.t) {
       case 'create': {
-        const r = await callApi<{ room: string; side: Side }>('create', { side: m.side, name });
+        const r = await callApi<{ room: string; side: Side }>('create', { side: m.side, name, rulesId: m.rulesId });
         return this.joined(r.room, r.side);
       }
       case 'join': {

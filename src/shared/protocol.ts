@@ -47,7 +47,7 @@ export type ClientMsg =
   | { t: 'hello'; token: string | null }
   | { t: 'challenge'; friendId: string; side: Side | 'random' }
   | { t: 'declineChallenge'; room: string }
-  | ({ t: 'create'; name: string; side: Side | 'random' } & Ident)
+  | ({ t: 'create'; name: string; side: Side | 'random'; rulesId?: string } & Ident)
   | ({ t: 'join'; room: string; name: string } & Ident)
   | ({ t: 'quick'; name: string } & Ident)
   | { t: 'cancelQuick' }
@@ -71,6 +71,8 @@ export type ServerMsg =
       t: 'state';
       room: string;
       game: number;
+      /** Board/rules the room was created on (private rooms may pick Bagh Chal). */
+      rulesId?: string;
       history: Move[];
       forced: { winner: Side; reason: 'resign' | 'disconnect' } | null;
       players: { tiger: SeatInfo | null; goat: SeatInfo | null };

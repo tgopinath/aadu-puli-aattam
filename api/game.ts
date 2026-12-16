@@ -16,6 +16,7 @@ import {
   RoomDoc,
   USERNAME,
   UserDoc,
+  addToPeriod,
   claimForfeit,
   cleanAvatar,
   cleanName,
@@ -27,6 +28,8 @@ import {
   move,
   newRoom,
   newUser,
+  periodKeys,
+  type PeriodRow,
   react,
   rematch,
   resign,
@@ -47,6 +50,8 @@ function app() {
 const db = () => getFirestore(app());
 const rooms = () => db().collection('apa_rooms');
 const users = () => db().collection('apa_users');
+/** Weekly and monthly boards: apa_periods/{w2026-51 | m2026-12}/players/{uid}. */
+const periodRow = (key: string, uid: string) => db().collection('apa_periods').doc(key).collection('players').doc(uid);
 
 type Ctx = { uid: string; anonymous: boolean; body: any; now: number };
 
@@ -65,9 +70,15 @@ async function getRoom(tx: Transaction, id: unknown): Promise<RoomDoc> {
 async function finishAndSave(tx: Transaction, room: RoomDoc, ended: boolean, now: number) {
   if (ended && !room.scored && room.seats.tiger && room.seats.goat) {
     const [t, g] = await Promise.all([getUser(tx, room.seats.tiger.uid), getUser(tx, room.seats.goat.uid)]);
+    // Firestore transactions need every read before the first write, so read the period rows now.
+    const { week, month } = periodKeys(now);
+    const refs = [t, g].flatMap((u) => (u ? [week, month].map((k) => periodRow(k, u.uid)) : []));
+    const prev = await Promise.all(refs.map(async (r) => ((await tx.get(r)).data() as PeriodRow | undefined) ?? null));
     if (score(room, t, g, now)) {
       tx.set(users().doc(t!.uid), t!);
       tx.set(users().doc(g!.uid), g!);
+      // score() only succeeds with both users present, so refs = [t-week, t-month, g-week, g-month].
+      [t!, t!, g!, g!].forEach((u, i) => tx.set(refs[i], addToPeriod(prev[i], u, room, now)));
     }
   }
   tx.set(rooms().doc(room.id), room);
@@ -125,7 +136,7 @@ const actions: Record<string, (c: Ctx) => Promise<unknown>> = {
     return db().runTransaction(async (tx) => {
       const u = await getUser(tx, uid);
       const id = await uniqueRoomId(tx);
-      const room = newRoom(id, now);
+      const room = newRoom(id, now, { rulesId: body.rulesId });
       const side = seat(room, uid, nameOf(u, body), body.side);
       tx.set(rooms().doc(id), room);
       return { room: id, side };

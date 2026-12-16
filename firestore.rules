@@ -14,4 +14,9 @@
     match /apa_invites/{id} {
       allow read: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
     }
+    // ── apa leaderboards (begin) — weekly/monthly points tables, written only by /api/game.
+    match /apa_periods/{period}/players/{uid} {
+      allow read: if request.auth != null;
+    }
+    // ── apa leaderboards (end)
     // ── AADU PULI AATTAM (end)

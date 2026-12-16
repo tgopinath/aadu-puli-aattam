@@ -9,6 +9,7 @@ import {
   signOut,
 } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { periodKeys } from '../shared/periods';
 import type { PublicUser } from '../shared/protocol';
 import { ApiError, callApi, currentUser, fb, resetUser } from './firebase';
 import { online } from './online';
@@ -157,6 +158,31 @@ export interface LeaderRowView {
   tigerWins: number;
   goatWins: number;
   me: boolean;
+}
+
+export interface PeriodRowView {
+  name: string;
+  region: string;
+  pts: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  me: boolean;
+}
+
+/** This week's or this month's points table (apa_periods/{key}/players), region filter on the client. */
+export async function periodLeaderboard(period: 'week' | 'month', region: string): Promise<{ rows: PeriodRowView[]; me: { rank: number; row: PeriodRowView } | null }> {
+  const { db } = fb();
+  const uid = (await currentUser()).uid;
+  const key = periodKeys(Date.now())[period];
+  const qs = await getDocs(query(collection(db, 'apa_periods', key, 'players'), orderBy('pts', 'desc'), limit(300)));
+  const all = qs.docs
+    .map((d) => d.data() as any)
+    .filter((u) => region === 'all' || u.region === region)
+    .sort((a, b) => b.pts - a.pts || b.wins - a.wins)
+    .map((u) => ({ name: u.display, region: u.region, pts: u.pts, wins: u.wins, losses: u.losses, draws: u.draws, me: u.uid === uid }));
+  const i = all.findIndex((r) => r.me);
+  return { rows: all.slice(0, 50), me: i >= 0 ? { rank: i + 1, row: all[i] } : null };
 }
 
 /** Top players by rating; region filter applied on the client. */

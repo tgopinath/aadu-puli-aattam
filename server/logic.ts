@@ -12,10 +12,12 @@ import {
   TRADITIONAL,
   applyMove,
   forceResult,
+  getRules,
   makeCtx,
   replay,
 } from '../src/engine/rules.js';
 import { REACTIONS, REGIONS, type Region } from '../src/shared/protocol.js';
+export { periodKeys } from '../src/shared/periods.js';
 
 export class GameError extends Error {
   constructor(public code: string, public status = 400) {
@@ -74,7 +76,10 @@ export const AWAY_MS = 60_000;
 export const ONLINE_MS = 90_000;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const AVATARS = ['🐯', '🐐', '🦁', '🐘', '🦚', '🪔', '🌺', '🥥', '🏏', '🎶', '🌙', '⭐'];
-const ctx = makeCtx(TRADITIONAL);
+/** Boards a private room may be created on. Quick match and friend challenges stay on the Tamil board. */
+export const ONLINE_RULES = ['traditional', 'baghChal'] as const;
+export const cleanRulesId = (id: unknown): string => (ONLINE_RULES.includes(id as never) ? (id as string) : TRADITIONAL.id);
+const ctxOf = (room: RoomDoc) => makeCtx(getRules(cleanRulesId(room.rulesId)));
 const other = (s: Side): Side => (s === 'tiger' ? 'goat' : 'tiger');
 
 export const cleanName = (n: unknown, fallback = 'Player') =>
@@ -109,16 +114,17 @@ export function newUser(uid: string, body: any, now: number): UserDoc {
   };
 }
 
-export function newRoom(id: string, now: number, opts: { quick?: boolean; invitee?: string | null } = {}): RoomDoc {
+export function newRoom(id: string, now: number, opts: { quick?: boolean; invitee?: string | null; rulesId?: unknown } = {}): RoomDoc {
+  const rulesId = cleanRulesId(opts.rulesId);
   return {
     id,
-    rulesId: TRADITIONAL.id,
+    rulesId,
     seats: { tiger: null, goat: null },
     members: [],
     history: [],
     forced: null,
     status: 'playing',
-    turn: TRADITIONAL.firstPlayer,
+    turn: getRules(rulesId).firstPlayer,
     ply: 0,
     game: 1,
     invitee: opts.invitee ?? null,
@@ -153,7 +159,7 @@ export function seat(room: RoomDoc, uid: string, name: string, want: Side | 'ran
 }
 
 function state(room: RoomDoc): GameState {
-  let s = replay(ctx, room.history);
+  let s = replay(ctxOf(room), room.history);
   if (room.forced) s = forceResult(s, room.forced.winner, room.forced.reason);
   return s;
 }
@@ -178,7 +184,7 @@ export function move(room: RoomDoc, uid: string, m: unknown, ply: unknown, now: 
   const s0 = state(room);
   let s1: GameState;
   try {
-    s1 = applyMove(ctx, s0, sanitizeMove(m));
+    s1 = applyMove(ctxOf(room), s0, sanitizeMove(m));
   } catch (e) {
     if (e instanceof IllegalMoveError) throw new GameError('illegal');
     throw e;
@@ -285,6 +291,49 @@ export function score(room: RoomDoc, tiger: UserDoc | null, goat: UserDoc | null
   }
   void now;
   return true;
+}
+
+// ---------- weekly / monthly leaderboards ----------
+
+/** One player's row in a period leaderboard: apa_periods/{key}/players/{uid}. */
+export interface PeriodRow {
+  uid: string;
+  display: string;
+  avatar: string;
+  region: Region;
+  pts: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  updatedAt: number;
+}
+
+import { DRAW_PTS, WIN_PTS } from '../src/shared/periods.js';
+export { DRAW_PTS, WIN_PTS };
+
+/**
+ * Add one finished, scored game to a player's period row (creating it when missing).
+ * Call only after score() returned true, so each game counts once.
+ */
+export function addToPeriod(prev: PeriodRow | null, user: UserDoc, room: RoomDoc, now: number): PeriodRow {
+  const side = sideOf(room, user.uid);
+  const row: PeriodRow = prev
+    ? { ...prev }
+    : { uid: user.uid, display: user.display, avatar: user.avatar, region: user.region, pts: 0, wins: 0, losses: 0, draws: 0, updatedAt: now };
+  row.display = user.display;
+  row.avatar = user.avatar;
+  row.region = user.region;
+  if (room.status === 'draw') {
+    row.draws++;
+    row.pts += DRAW_PTS;
+  } else if (room.status === side) {
+    row.wins++;
+    row.pts += WIN_PTS;
+  } else {
+    row.losses++;
+  }
+  row.updatedAt = now;
+  return row;
 }
 
 // ---------- friends ----------
