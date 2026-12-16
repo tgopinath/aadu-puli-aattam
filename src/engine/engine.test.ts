@@ -382,3 +382,37 @@ describe('AI', () => {
     }
   });
 });
+
+describe('Bagh Chal board', () => {
+  const bc = makeCtx(VARIANTS.find((v) => v.id === 'baghChal')!);
+  it('has 25 points with the alquerque lines', () => {
+    expect(bc.board.points.length).toBe(25);
+    expect(bc.board.adj[0]).toEqual([1, 5, 6]); // corner: right, down, diagonal
+    expect(bc.board.adj[1]).toEqual([0, 2, 6]); // odd point: no diagonals
+    expect(bc.board.adj[12]).toEqual([6, 7, 8, 11, 13, 16, 17, 18]); // centre: all eight
+    expect(bc.board.adj[2]).toEqual([1, 3, 6, 7, 8]);
+    expect(bc.board.jumps[0].map((j) => j.to)).toEqual([2, 10, 12]);
+  });
+  it('starts with four tigers on the corners and 20 goats to place, goats first', () => {
+    const s = initialState(bc);
+    expect(s.cells.filter((c) => c === TIGER).length).toBe(4);
+    expect([0, 4, 20, 24].every((p) => s.cells[p] === TIGER)).toBe(true);
+    expect(s.goatsToPlace).toBe(20);
+    expect(s.turn).toBe('goat');
+    expect(legalMoves(bc, s).length).toBe(21);
+  });
+  it('tigers capture along lines, never across a non-diagonal point', () => {
+    const s = setup(bc, [0, 4, 20, 24], [1, 6], { turn: 'tiger' });
+    const ks = keys(legalMoves(bc, s));
+    expect(ks).toContain('j0-1-2');
+    expect(ks).toContain('j0-6-12');
+    const t = setup(bc, [1, 4, 20, 24], [7], { turn: 'tiger' });
+    expect(keys(legalMoves(bc, t)).some((k) => k.startsWith('j1-7'))).toBe(false); // 1 has no diagonal
+    expect(keys(legalMoves(bc, t))).not.toContain('j1-6-11');
+  });
+  it('the AI finds a move on the bigger board', () => {
+    const s = initialState(bc);
+    const { move } = chooseMove(bc, s, 'medium', { timeMs: 200 });
+    expect(move.kind).toBe('place');
+  });
+});

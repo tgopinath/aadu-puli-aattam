@@ -118,6 +118,35 @@ export function buildTraditionalBoard(): BoardGeometry {
 
 export const TRADITIONAL_BOARD = buildTraditionalBoard();
 
+/**
+ * Bagh Chal (Nepal): a 5×5 grid of 25 points. Every row and column is a line, plus the
+ * diagonals through the points whose row + column is even (the alquerque pattern):
+ *
+ *    0 - 1 - 2 - 3 - 4
+ *    | \ | / | \ | / |
+ *    5 - 6 - 7 - 8 - 9
+ *    | / | \ | / | \ |
+ *   10 -11 -12 -13 -14
+ *    | \ | / | \ | / |
+ *   15 -16 -17 -18 -19
+ *    | / | \ | / | \ |
+ *   20 -21 -22 -23 -24
+ */
+export function buildBaghChalBoard(): BoardGeometry {
+  const step = 88, m = 24;
+  const points: Point[] = [];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) points.push({ id: r * 5 + c, x: m + c * step, y: m + r * step, row: r });
+  const at = (r: number, c: number) => r * 5 + c;
+  const lines: number[][] = [];
+  for (let r = 0; r < 5; r++) lines.push([0, 1, 2, 3, 4].map((c) => at(r, c)));
+  for (let c = 0; c < 5; c++) lines.push([0, 1, 2, 3, 4].map((r) => at(r, c)));
+  lines.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20], [2, 6, 10], [2, 8, 14], [10, 16, 22], [14, 18, 22]);
+  return fromLines('baghchal-25', points, lines, { w: m * 2 + step * 4, h: m * 2 + step * 4 });
+}
+
+export const BAGH_CHAL_BOARD = buildBaghChalBoard();
+
 export const BOARDS: Record<string, BoardGeometry> = {
   [TRADITIONAL_BOARD.id]: TRADITIONAL_BOARD,
+  [BAGH_CHAL_BOARD.id]: BAGH_CHAL_BOARD,
 };

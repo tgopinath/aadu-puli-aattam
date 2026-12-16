@@ -79,7 +79,8 @@ function BoardSurface({ ctx, theme }: { ctx: Ctx; theme: Theme }) {
   const { w, h } = ctx.board.viewBox;
   const P = ctx.board.points;
   // Outline of the drawn figure for a subtle inlay.
-  const tri = `${P[0].x},${P[0].y} ${P[19].x},${P[19].y} ${P[22].x},${P[22].y}`;
+  // the traditional board's triangle gets a faint inlay; other boards have none
+  const tri = ctx.board.id === 'traditional-23' ? `${P[0].x},${P[0].y} ${P[19].x},${P[19].y} ${P[22].x},${P[22].y}` : '';
   return (
     <g>
       <defs>
@@ -135,7 +136,7 @@ function BoardSurface({ ctx, theme }: { ctx: Ctx; theme: Theme }) {
       {theme.motif === 'neon' && (
         <rect x={2} y={2} width={w - 4} height={h - 4} rx={12} fill="none" stroke={theme.motifColor} strokeWidth={1.2} filter="url(#glow)" opacity={0.7} />
       )}
-      <polygon points={tri} fill={theme.line} opacity={0.05} />
+      {tri && <polygon points={tri} fill={theme.line} opacity={0.05} />}
     </g>
   );
 }

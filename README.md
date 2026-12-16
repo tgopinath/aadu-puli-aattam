@@ -20,7 +20,7 @@ The traditional Tamil goat-and-tiger strategy game: web/PWA app, Node game serve
 | Not built yet | Apple sign-in, password reset, tournaments, admin dashboard, Postgres |
 
 ### Rules (traditional default)
-3 tigers start on points 0, 3, 4. Goats move first and place one per turn; they can't move until all 15 are placed. Tigers step along a line or jump one adjacent goat to the empty point directly beyond it on the same line. Goats win when no tiger can move. Tigers win at 5 captures. Draw on threefold repetition or 80 plies without a capture once everything is placed. Variants: chain captures, tigers placed by player, goats move while placing, 7-capture long game (`VARIANTS` in `src/engine/rules.ts`).
+3 tigers start on points 0, 3, 4. Goats move first and place one per turn; they can't move until all 15 are placed. Tigers step along a line or jump one adjacent goat to the empty point directly beyond it on the same line. Goats win when no tiger can move. Tigers win at 5 captures. Draw on threefold repetition or 80 plies without a capture once everything is placed. Variants: chain captures, tigers placed by player, goats move while placing, 7-capture long game, and **Bagh Chal** from Nepal (5×5 board with the alquerque diagonals, 4 tigers on the corners, 20 goats, 5 captures win) (`VARIANTS` in `src/engine/rules.ts`, boards in `src/engine/board.ts`). Pick one under Rule variant for games against the computer or pass-and-play; online games stay on the Tamil board.
 
 ## Stack
 

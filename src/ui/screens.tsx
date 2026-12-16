@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Difficulty } from '../ai/ai';
-import { Side, TRADITIONAL, VARIANTS, initialState, makeCtx } from '../engine/rules';
+import { Side, TRADITIONAL, VARIANTS, getRules, initialState, makeCtx } from '../engine/rules';
 import { REGIONS, type Region, type ServerMsg } from '../shared/protocol';
 import { auth, leaderboard, type LeaderRowView } from './auth';
 import { Board, trackPieces } from './Board';
@@ -215,13 +215,14 @@ function Tile({ icon, title, sub, onClick, accent }: { icon: string; title: stri
 
 function SidePicker({ side, onChange }: { side: Side; onChange: (s: Side) => void }) {
   const { t } = useT();
+  const rules = getRules(useStore((d) => d.settings.rulesId));
   return (
     <div className="side-picker" role="radiogroup" aria-label={t('chooseSide')}>
       {(['goat', 'tiger'] as Side[]).map((s) => (
         <button key={s} role="radio" aria-checked={side === s} className={`side-card ${s} ${side === s ? 'on' : ''}`} onClick={() => (fx('select'), onChange(s))}>
           <MiniPiece kind={s} size={64} />
           <span className="sc-title">{t(s === 'tiger' ? 'tigers' : 'goats')}</span>
-          <span className="sc-sub">{s === 'tiger' ? '3' : '15'}</span>
+          <span className="sc-sub">{s === 'tiger' ? rules.tigerCount : rules.goatCount}</span>
         </button>
       ))}
     </div>

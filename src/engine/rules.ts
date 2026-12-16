@@ -1,4 +1,4 @@
-import { BOARDS, BoardGeometry, TRADITIONAL_BOARD } from './board.js';
+import { BAGH_CHAL_BOARD, BOARDS, BoardGeometry, TRADITIONAL_BOARD } from './board.js';
 
 export type Side = 'tiger' | 'goat';
 export const EMPTY = 0;
@@ -58,6 +58,9 @@ export const VARIANTS: RuleSet[] = [
   { ...TRADITIONAL, id: 'tigersPlaced', tigerSetup: 'placed', tigerStart: [], firstPlayer: 'tiger' },
   { ...TRADITIONAL, id: 'freeGoats', goatsMoveDuringPlacement: true },
   { ...TRADITIONAL, id: 'longGame', captureToWin: 7 },
+  // Bagh Chal, Nepal's tiger game: 4 tigers on the corners of a 5×5 board, 20 goats, goats move
+  // first and only start moving once all 20 are placed; 5 captures win for the tigers.
+  { ...TRADITIONAL, id: 'baghChal', boardId: BAGH_CHAL_BOARD.id, tigerCount: 4, tigerStart: [0, 4, 20, 24], goatCount: 20, captureToWin: 5 },
 ];
 
 export function getRules(id: string): RuleSet {
