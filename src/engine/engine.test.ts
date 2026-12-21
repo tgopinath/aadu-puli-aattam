@@ -416,3 +416,75 @@ describe('Bagh Chal board', () => {
     expect(move.kind).toBe('place');
   });
 });
+
+describe('Small triangle board', () => {
+  const tr = makeCtx(VARIANTS.find((v) => v.id === 'triangle')!);
+  /** Every way to choose k of the n points. */
+  const combos = (n: number, k: number, from = 0): number[][] =>
+    k === 0 ? [[]] : Array.from({ length: Math.max(0, n - from) }, (_, i) => from + i).flatMap((a) => combos(n, k - 1, a + 1).map((r) => [a, ...r]));
+
+  it('has 10 points: three rays from the apex crossed by three lines', () => {
+    expect(tr.board.points.length).toBe(10);
+    expect(tr.board.adj[0]).toEqual([1, 2, 3]);
+    expect(tr.board.adj[5]).toEqual([2, 4, 6, 8]);
+    expect(tr.board.adj[7]).toEqual([4, 8]);
+    expect(tr.board.jumps[0].map((j) => j.to)).toEqual([4, 5, 6]);
+    expect(tr.board.jumps[7]).toEqual([{ over: 4, to: 1 }, { over: 8, to: 9 }]);
+    expect(tr.board.jumps[1].map((j) => j.to)).toEqual([3, 7]);
+    expect(tr.board.edges.length).toBe(15); // 3 rays × 3 + 3 cross lines × 2
+  });
+  it('starts with one tiger on the apex and 5 goats to place, goats first', () => {
+    const s = initialState(tr);
+    expect(s.cells.filter((c) => c === TIGER)).toHaveLength(1);
+    expect(s.cells[0]).toBe(TIGER);
+    expect(s.goatsToPlace).toBe(5);
+    expect(s.turn).toBe('goat');
+    expect(legalMoves(tr, s)).toHaveLength(9);
+    expect(tr.rules.captureToWin).toBe(2);
+  });
+  it('2 captures win: 3 goats can never trap the tiger, but 4 can', () => {
+    const trappable = (k: number) =>
+      tr.board.points.some((t) =>
+        combos(10, k).some((g) => !g.includes(t.id) && tigersTrapped(tr, setup(tr, [t.id], g, { turn: 'tiger', goatsToPlace: 0 }))),
+      );
+    expect(trappable(3)).toBe(false);
+    expect(trappable(4)).toBe(true);
+  });
+  it('tiger captures along a line and wins on the second capture', () => {
+    const s = setup(tr, [7], [8, 5], { turn: 'tiger', captured: 1, goatsToPlace: 0 });
+    expect(keys(legalMoves(tr, s))).toContain('j7-8-9');
+    const n = applyMove(tr, s, { kind: 'jump', from: 7, over: 8, to: 9 });
+    expect(n.status).toBe('tiger');
+    expect(n.reason).toBe('captures');
+  });
+  it('goats win by trapping the tiger in a base corner', () => {
+    // tiger on 7, goats on 4, 8, 1 and 9 is a trap; goat at 2 steps in to close it
+    const s = setup(tr, [7], [4, 8, 1, 2], { turn: 'goat', captured: 1, goatsToPlace: 0 });
+    const n = applyMove(tr, s, { kind: 'step', from: 2, to: 3 });
+    expect(n.status).toBe('playing');
+    const t = setup(tr, [7], [4, 8, 1, 6], { turn: 'goat', captured: 1, goatsToPlace: 0 });
+    const w = applyMove(tr, t, { kind: 'step', from: 6, to: 9 });
+    expect(w.status).toBe('goat');
+    expect(w.reason).toBe('trapped');
+  });
+  it('the AI plays only legal moves and games always finish', () => {
+    let seed = 11;
+    const rng = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    for (const diff of ['easy', 'medium', 'hard', 'expert'] as const) {
+      for (let g = 0; g < 2; g++) {
+        let s = initialState(tr);
+        while (s.status === 'playing') {
+          const { move } = chooseMove(tr, s, diff, { rng, timeMs: 60 });
+          expect(keys(legalMoves(tr, s))).toContain(moveKey(move));
+          s = applyMove(tr, s, move);
+          assertConsistent(tr, s);
+          expect(s.ply).toBeLessThan(200);
+        }
+      }
+    }
+  }, 60_000);
+  it('tiger AI takes the winning capture', () => {
+    const s = setup(tr, [0], [2, 7], { turn: 'tiger', captured: 1, goatsToPlace: 0 });
+    for (const d of ['medium', 'hard', 'expert'] as const) expect(moveKey(chooseMove(tr, s, d, { timeMs: 200 }).move)).toBe('j0-2-5');
+  });
+});

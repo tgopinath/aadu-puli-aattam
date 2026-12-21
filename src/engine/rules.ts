@@ -1,4 +1,4 @@
-import { BAGH_CHAL_BOARD, BOARDS, BoardGeometry, TRADITIONAL_BOARD } from './board.js';
+import { BAGH_CHAL_BOARD, BOARDS, BoardGeometry, TRADITIONAL_BOARD, TRIANGLE_BOARD } from './board.js';
 
 export type Side = 'tiger' | 'goat';
 export const EMPTY = 0;
@@ -61,6 +61,12 @@ export const VARIANTS: RuleSet[] = [
   // Bagh Chal, Nepal's tiger game: 4 tigers on the corners of a 5×5 board, 20 goats, goats move
   // first and only start moving once all 20 are placed; 5 captures win for the tigers.
   { ...TRADITIONAL, id: 'baghChal', boardId: BAGH_CHAL_BOARD.id, tigerCount: 4, tigerStart: [0, 4, 20, 24], goatCount: 20, captureToWin: 5 },
+  // Small triangle (Huli-Mane Ata, Hampi; Vasantha 2003, see board.ts): 1 tiger on the apex,
+  // 5 goats placed first and moving only once all are down. The source says the tiger wins "by
+  // capturing enough lambs so that it cannot be blocked": on this board a lone tiger needs at
+  // least 4 pieces around it to be trapped (a base corner), so 2 captures (3 goats left) decide it.
+  // A shorter no-capture draw limit suits the tiny board.
+  { ...TRADITIONAL, id: 'triangle', boardId: TRIANGLE_BOARD.id, tigerCount: 1, tigerStart: [0], goatCount: 5, captureToWin: 2, noCaptureLimit: 40 },
 ];
 
 export function getRules(id: string): RuleSet {

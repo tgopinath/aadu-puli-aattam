@@ -146,7 +146,45 @@ export function buildBaghChalBoard(): BoardGeometry {
 
 export const BAGH_CHAL_BOARD = buildBaghChalBoard();
 
+
+/**
+ * Small triangle (Huli-Mane Ata, "the simplest" tiger game): a triangle with a line from the apex
+ * to the middle of the base and two lines across it, giving 10 points:
+ *
+ *              0
+ *           1  2  3
+ *         4    5    6
+ *       7      8      9
+ *
+ * Source: R. Vasantha (2003), "Board Games from the City of Vijayanagara (Hampi), 1336–1565:
+ * a survey and a study", Board Game Studies 6, pp. 27–28 and fig. 4 — a graffiti board at Hampi,
+ * still played by children in Karnataka with one tiger on the apex and five lambs, "on ten points".
+ * Rules as catalogued by the Digital Ludeme Project (Ludii, "Huli-Mane Ata").
+ */
+export function buildTriangleBoard(): BoardGeometry {
+  const apex = { x: 200, y: 28 }, dy = 108, dx = 60;
+  const points: Point[] = [{ id: 0, x: apex.x, y: apex.y, row: 0 }];
+  for (let r = 1; r <= 3; r++) {
+    const y = apex.y + r * dy;
+    [apex.x - r * dx, apex.x, apex.x + r * dx].forEach((x) => points.push({ id: points.length, x, y, row: r }));
+  }
+  const lines = [
+    // left side, centre line, right side
+    [0, 1, 4, 7],
+    [0, 2, 5, 8],
+    [0, 3, 6, 9],
+    // the two cross lines and the base
+    [1, 2, 3],
+    [4, 5, 6],
+    [7, 8, 9],
+  ];
+  return fromLines('triangle-10', points, lines, { w: 400, h: 380 });
+}
+
+export const TRIANGLE_BOARD = buildTriangleBoard();
+
 export const BOARDS: Record<string, BoardGeometry> = {
   [TRADITIONAL_BOARD.id]: TRADITIONAL_BOARD,
   [BAGH_CHAL_BOARD.id]: BAGH_CHAL_BOARD,
+  [TRIANGLE_BOARD.id]: TRIANGLE_BOARD,
 };

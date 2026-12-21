@@ -543,6 +543,10 @@ export function Learn({ nav }: { nav: Nav }) {
         <h3>📖 {t('rules')}</h3>
         <p>{t('rulesBody')}</p>
       </div>
+      <div className="card rules-card">
+        <h3>📜 {t('rulesTriangleT')}</h3>
+        <p>{t('rulesTriangle')}</p>
+      </div>
       <h3>{t('tutorial')}</h3>
       <TutorialList onOpen={(i) => nav({ name: 'lesson', index: i })} />
     </div>

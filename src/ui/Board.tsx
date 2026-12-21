@@ -79,8 +79,13 @@ function BoardSurface({ ctx, theme }: { ctx: Ctx; theme: Theme }) {
   const { w, h } = ctx.board.viewBox;
   const P = ctx.board.points;
   // Outline of the drawn figure for a subtle inlay.
-  // the traditional board's triangle gets a faint inlay; other boards have none
-  const tri = ctx.board.id === 'traditional-23' ? `${P[0].x},${P[0].y} ${P[19].x},${P[19].y} ${P[22].x},${P[22].y}` : '';
+  // the triangular boards get a faint inlay; Bagh Chal has none
+  const tri =
+    ctx.board.id === 'traditional-23'
+      ? `${P[0].x},${P[0].y} ${P[19].x},${P[19].y} ${P[22].x},${P[22].y}`
+      : ctx.board.id === 'triangle-10'
+        ? `${P[0].x},${P[0].y} ${P[7].x},${P[7].y} ${P[9].x},${P[9].y}`
+        : '';
   return (
     <g>
       <defs>
