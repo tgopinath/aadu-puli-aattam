@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { auth } from './ui/auth';
 import { Game } from './ui/Game';
 import { I18nCtx, makeT } from './ui/i18n';
 import { syncMusic, unlockAudio } from './ui/sound';
@@ -50,6 +51,8 @@ export default function App() {
     document.documentElement.lang = settings.lang;
     document.documentElement.classList.toggle('reduce-motion', settings.reducedMotion);
   }, [settings.lang, settings.reducedMotion]);
+
+  useEffect(() => void auth.auto(), []);
 
   useEffect(() => {
     syncMusic();

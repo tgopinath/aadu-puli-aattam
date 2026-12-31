@@ -11,7 +11,7 @@ import {
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { periodKeys } from '../shared/periods';
 import type { PublicUser } from '../shared/protocol';
-import { ApiError, callApi, currentUser, fb, resetUser } from './firebase';
+import { ApiError, callApi, currentUser, fb, firebaseConfigured, resetUser } from './firebase';
 import { online } from './online';
 import { store } from './store';
 
@@ -31,6 +31,23 @@ function authErr(e: any): ApiError {
   if (c.includes('network')) return new ApiError('offline');
   if (e instanceof ApiError) return e;
   return new ApiError('server');
+}
+
+/** The Android app's own Google sign-in (android-wrappers/shared/signin); missing on the web and in older apps. */
+const GOOGLE_CLIENT_ID = '649205795156-up7svm7qan80v0ddbi079205287oj6dc.apps.googleusercontent.com';
+const shell = (): any => ((window as any).Capacitor?.isNativePlatform?.() ? (window as any).Capacitor.Plugins?.BaniantreeSignIn : null);
+
+/** Link the guest to this Google account, or switch to the account if it already plays here. */
+async function useGoogleToken(idToken: string) {
+  const cred = GoogleAuthProvider.credential(idToken);
+  const u = await currentUser();
+  if (!u.isAnonymous) return;
+  try {
+    await linkWithCredential(u, cred);
+  } catch (e: any) {
+    if (!String(e?.code).includes('already-in-use')) throw e;
+    await signInWithCredential(fb().auth, cred);
+  }
 }
 
 async function afterSignIn() {
@@ -74,7 +91,35 @@ export const auth = {
     return afterSignIn();
   },
 
+  /**
+   * Android app, playing as a guest: sign in without being asked. No tap for someone who used Google here before
+   * (also after a reinstall); a new player sees Google's one-tap sheet once. Never throws.
+   */
+  async auto() {
+    try {
+      const plug = shell();
+      if (!plug || !firebaseConfigured() || store.get().profile.token) return;
+      const { idToken } = await plug.signIn({ clientId: GOOGLE_CLIENT_ID, auto: true });
+      if (!idToken || store.get().profile.token) return;
+      await useGoogleToken(idToken);
+      await afterSignIn();
+    } catch (e) {
+      console.warn('automatic sign-in skipped', e);
+    }
+  },
+
   async google() {
+    const plug = shell();
+    if (plug) {
+      try {
+        const { idToken } = await plug.signIn({ clientId: GOOGLE_CLIENT_ID });
+        if (!idToken) throw new ApiError('cancelled');
+        await useGoogleToken(idToken);
+      } catch (e) {
+        throw authErr(e);
+      }
+      return afterSignIn();
+    }
     const provider = new GoogleAuthProvider();
     try {
       const u = await currentUser();
@@ -100,6 +145,7 @@ export const auth = {
   },
 
   async logout() {
+    await shell()?.signOut().catch(() => {});
     await signOut(fb().auth);
     await signInAnonymously(fb().auth).catch(() => {});
     store.setProfile({ token: null, username: null });
