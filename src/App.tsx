@@ -19,7 +19,7 @@ import {
   Stats,
   Themes,
 } from './ui/screens';
-import { claimDailyLogin, useStore } from './ui/store';
+import { claimDailyLogin, store, useStore } from './ui/store';
 import { LESSONS, LessonView } from './ui/Tutorial';
 import { MiniPiece } from './ui/Pieces';
 import { AccountScreen, ChallengeInbox, FriendsScreen } from './ui/Social';
@@ -51,6 +51,20 @@ export default function App() {
     document.documentElement.lang = settings.lang;
     document.documentElement.classList.toggle('reduce-motion', settings.reducedMotion);
   }, [settings.lang, settings.reducedMotion]);
+
+  // The shared language button (public/lang) covers the other languages; Tamil and Hindi use the game's own text.
+  useEffect(() => {
+    const follow = (e: Event) => {
+      const c = (e as CustomEvent<string>).detail;
+      store.setSettings({ lang: c === 'ta' || c === 'hi' ? c : 'en' });
+    };
+    window.addEventListener('bt:lang', follow);
+    const saved = store.get().settings.lang;
+    const w = window as Window & { BTLang?: { set(c: string): void; current: string } };
+    if (saved !== 'en' && !localStorage.getItem('bt.lang')) w.BTLang?.set(saved);
+    else if (w.BTLang && w.BTLang.current !== saved) follow(new CustomEvent('bt:lang', { detail: w.BTLang.current }));
+    return () => window.removeEventListener('bt:lang', follow);
+  }, []);
 
   useEffect(() => void auth.auto(), []);
 

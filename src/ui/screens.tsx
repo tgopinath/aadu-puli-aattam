@@ -5,7 +5,7 @@ import { REGIONS, type Region, type ServerMsg } from '../shared/protocol';
 import { auth, leaderboard, periodLeaderboard, type LeaderRowView, type PeriodRowView } from './auth';
 import { Board, trackPieces } from './Board';
 import type { GameSetup } from './Game';
-import { LANGS, useT } from './i18n';
+import { LANGS, useT, type Lang } from './i18n';
 import { ConnStatus, online } from './online';
 import { MiniPiece } from './Pieces';
 import { fx } from './sound';
@@ -45,6 +45,13 @@ export type Route =
 
 // ---------------- Onboarding ----------------
 
+/** Every language choice goes through the shared switcher, so its button and the game always agree. */
+function pickLang(id: Lang) {
+  const w = window as Window & { BTLang?: { set(c: string): void } };
+  store.setSettings({ lang: id });
+  w.BTLang?.set(id);
+}
+
 export function Onboarding({ onDone }: { onDone: (signIn?: boolean) => void }) {
   const { t, lang } = useT();
   const [step, setStep] = useState(0);
@@ -62,7 +69,7 @@ export function Onboarding({ onDone }: { onDone: (signIn?: boolean) => void }) {
     <div className="onboarding">
       <div className="lang-row">
         {LANGS.map((l) => (
-          <button key={l.id} className={`chip ${lang === l.id ? 'on' : ''}`} onClick={() => store.setSettings({ lang: l.id })}>
+          <button key={l.id} className={`chip ${lang === l.id ? 'on' : ''}`} onClick={() => pickLang(l.id)}>
             {l.label}
           </button>
         ))}
@@ -820,7 +827,7 @@ export function Settings() {
         <h3>{t('language')}</h3>
         <div className="seg">
           {LANGS.map((l) => (
-            <button key={l.id} className={lang === l.id ? 'on' : ''} onClick={() => store.setSettings({ lang: l.id })}>
+            <button key={l.id} className={lang === l.id ? 'on' : ''} onClick={() => pickLang(l.id)}>
               {l.label}
             </button>
           ))}
